@@ -109,19 +109,7 @@ h1{font-size:clamp(34px,8vw,48px)}h2{font-size:clamp(26px,6vw,34px)}
         <option>Servizi professionali</option><option>Formazione</option><option>Non-profit</option><option>Altro</option>
       </select><span aria-hidden="true">▾</span></label>
       <div class="err" id="e4"></div>
-      <div class="row"><button class="ghost" data-go="back">← Indietro</button><button class="btn" data-go="next">Avanti</button></div>
-    </section>
-
-    <section class="step" data-n="5">
-      <h2>Dove ti mando il risultato?</h2>
-      <p class="hint">Ti arriva su WhatsApp con i consigli per il tuo caso, così non lo perdi.</p>
-      <div class="stack2">
-        <label class="field"><input id="nome" autocomplete="given-name" placeholder="Il tuo nome" aria-label="Nome"></label>
-        <label class="field"><input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Numero WhatsApp" aria-label="Numero WhatsApp"></label>
-      </div>
-      <div class="err" id="e5"></div>
-      <div class="row"><button class="ghost" data-go="skip">Vedi solo il risultato</button><button class="btn" data-go="next">Vedi il risultato</button></div>
-      <p class="note">I tuoi dati servono solo a inviarti il risultato.</p>
+      <div class="row"><button class="ghost" data-go="back">← Indietro</button><button class="btn" data-go="next">Vedi il risultato</button></div>
     </section>
 
     <style>
@@ -147,7 +135,7 @@ h1{font-size:clamp(34px,8vw,48px)}h2{font-size:clamp(26px,6vw,34px)}
     .form{margin-top:22px;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:16px}
     .form p{margin:4px 0}
     </style>
-    <section class="step res" data-n="6" aria-live="polite">
+    <section class="step res" data-n="5" aria-live="polite">
       <div class="label">Ogni cliente nuovo ti costa</div>
       <div class="big" id="cpc">—</div>
       <div class="sem">
@@ -171,19 +159,17 @@ h1{font-size:clamp(34px,8vw,48px)}h2{font-size:clamp(26px,6vw,34px)}
 
 <script>
 {
-// Per collegare GoHighLevel: incolla qui l'URL del webhook (funziona quando la pagina è sul tuo dominio).
-const WEBHOOK_URL = "";
 
 const steps=[...document.querySelectorAll('.step')];
-const total=5;let cur=0;
+const total=4;let cur=0;
 const $=id=>document.getElementById(id);
 const eur=n=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:n<100?2:0}).format(n);
 const num=v=>{v=String(v).trim().replace(/[€\s]/g,'');if(/,\d{1,2}$/.test(v))v=v.replace(/\./g,'').replace(',','.');else v=v.replace(/[.,]/g,'');const n=parseFloat(v);return isFinite(n)?n:NaN};
 
 function show(n){
   steps.forEach(s=>s.classList.toggle('on',+s.dataset.n===n));cur=n;
-  $('bar').style.width=(n===0?0:n>=6?100:(n-1)/total*100+8)+'%';
-  $('count').textContent=n>=1&&n<=5?`Domanda ${n} di ${total}`:n===6?'Il tuo risultato':'';
+  $('bar').style.width=(n===0?0:n>=5?100:(n-1)/total*100+8)+'%';
+  $('count').textContent=n>=1&&n<=4?`Domanda ${n} di ${total}`:n===5?'Il tuo risultato':'';
   const f=steps[n].querySelector('input,select');if(f)setTimeout(()=>f.focus({preventScroll:true}),60);
   window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -194,7 +180,6 @@ function check(n){
   if(n===2){const v=num($('clienti').value);return set('e2',isNaN(v)||v<0||v%1?'Inserisci un numero intero (anche 0).':'')}
   if(n===3){const v=num($('valore').value);return set('e3',isNaN(v)||v<=0?'Inserisci una stima di quanto ti lascia un cliente.':'')}
   if(n===4)return set('e4',$('settore').value?'':'Scegli il settore più vicino al tuo.');
-  if(n===5){const ok=$('nome').value.trim()&&$('tel').value.replace(/\D/g,'').length>=8;return set('e5',ok?'':'Inserisci nome e numero, oppure tocca "Vedi solo il risultato".')}
   return true;
 }
 
@@ -210,7 +195,7 @@ const TIPS={
     ['Proteggi il rapporto','Continua a curare chi è già cliente e a rispondere in fretta: è quello che tiene alto il numero.']]}
 };
 
-async function result(sendLead){
+function result(){
   const spesa=num($('spesa').value),cl=num($('clienti').value),val=num($('valore').value);
   const cpc=cl>0?spesa/cl:Infinity,ratio=cl>0?val/cpc:0;
   const k=ratio<1?'r':ratio<3?'y':'g';
@@ -222,26 +207,18 @@ async function result(sendLead){
   $('tips').innerHTML=TIPS[k].t.map(([a,b])=>`<li><strong>${a}</strong>${b}</li>`).join('');
   $('f1').textContent=`Costo per cliente: ${eur(spesa)} ÷ ${cl} clienti = ${cl>0?eur(cpc):'n.d.'}`;
   $('f2').textContent=`Rapporto: ${eur(val)} ÷ ${cl>0?eur(cpc):'n.d.'} = ${cl>0?'×'+ratio.toLocaleString('it-IT',{maximumFractionDigits:1}):'0'}`;
-  show(6);
-  if(sendLead&&WEBHOOK_URL){
-    try{await fetch(WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-      nome:$('nome').value.trim(),telefono:$('tel').value.trim(),settore:$('settore').value,
-      spesa_mensile:spesa,clienti_nuovi:cl,valore_cliente:val,
-      costo_per_cliente:cl>0?Math.round(cpc*100)/100:null,rapporto:Math.round(ratio*10)/10,
-      semaforo:{r:'rosso',y:'giallo',g:'verde'}[k]})})}catch(e){}
-  }
+  show(5);
 }
 
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(!g)return;
   const a=g.dataset.go;
   if(a==='back')show(Math.max(0,cur-1));
-  else if(a==='restart'){['spesa','clienti','valore','nome','tel'].forEach(id=>$(id).value='');$('settore').value='';show(1)}
-  else if(a==='skip')result(false);
-  else if(a==='next'&&check(cur)){cur===5?result(true):show(cur+1)}
+  else if(a==='restart'){['spesa','clienti','valore'].forEach(id=>$(id).value='');$('settore').value='';show(1)}
+  else if(a==='next'&&check(cur)){cur===4?result():show(cur+1)}
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Enter'&&cur>=1&&cur<=5){e.preventDefault();if(check(cur))cur===5?result(true):show(cur+1)}
+  if(e.key==='Enter'&&cur>=1&&cur<=4){e.preventDefault();if(check(cur))cur===4?result():show(cur+1)}
 });
 show(0);
 }
