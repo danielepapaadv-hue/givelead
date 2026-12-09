@@ -15,3 +15,4 @@ Risultato: costo per cliente, rapporto valore/costo, semaforo (rosso < 1, giallo
 3. In GHL, un workflow che manda su WhatsApp il risultato e i consigli a chi lascia il numero.
 4. Generare il QR verso l'URL definitivo (biglietto sulle sedie + slide).
 5. Decidere se il passo nome/WhatsApp resta saltabile o diventa obbligatorio.
+6. 
